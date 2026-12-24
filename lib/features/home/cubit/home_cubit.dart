@@ -16,67 +16,153 @@ class HomeCubit extends Cubit<HomeState> {
   final _auth = FirebaseAuth.instance;
   final _firestore = FirebaseFirestore.instance;
 
+  StreamSubscription<User?>? _authSub;
   StreamSubscription<DocumentSnapshot>? _userSub;
   StreamSubscription<QuerySnapshot>? _childrenSub;
   UserModel? _currentUser;
   List<ChildModel> _children = [];
   String? _selectedChildId;
   List<AllDrawingsModel> _lastDrawings = [];
-  void startUserListener() {
-    _userSub?.cancel();
-    _childrenSub?.cancel();
+  String? _listeningUid;
+  String? _warningMessage;
 
-    final user = _auth.currentUser;
-    if (user == null) {
-      emit(HomeError("لا يوجد مستخدم مسجل دخول"));
+  static bool _isPermissionDenied(Object error) =>
+      error is FirebaseException && error.code == 'permission-denied';
+
+  static const _permissionDeniedMessage =
+      'لا تملك صلاحية الوصول إلى بياناتك. تحقق من قواعد Firestore أو سجّل الدخول من جديد';
+
+  void startUserListener() {
+    _authSub ??= _auth.authStateChanges().listen(
+      (user) {
+        if (user?.uid == _listeningUid) return;
+        _attachUserListeners(user);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('HomeCubit authStateChanges error: $error');
+        if (isClosed) return;
+        emit(HomeError(_permissionDeniedMessage));
+      },
+    );
+    // Attach immediately for the already-restored session; the dedupe in
+    // the auth listener prevents a second attach for the same uid.
+    _attachUserListeners(_auth.currentUser);
+  }
+
+  Future<void> _cancelUserListeners() async {
+    await _userSub?.cancel();
+    await _childrenSub?.cancel();
+    _userSub = null;
+    _childrenSub = null;
+  }
+
+  void _attachUserListeners(User? user) {
+    unawaited(_cancelUserListeners());
+    _currentUser = null;
+    _children = [];
+    _selectedChildId = null;
+    _lastDrawings = [];
+    _warningMessage = null;
+
+    final uid = user?.uid.trim();
+    _listeningUid = (uid == null || uid.isEmpty) ? null : uid;
+    if (_listeningUid == null) {
+      if (!isClosed) emit(HomeError("لا يوجد مستخدم مسجل دخول"));
       return;
     }
+    final validUid = _listeningUid!;
+    if (!isClosed) emit(HomeLoading());
 
-    emit(HomeLoading());
-
-    final docRef = _firestore.collection('users').doc(user.uid);
+    final docRef = _firestore.collection('users').doc(validUid);
 
     _userSub = docRef.snapshots().listen(
       (snapshot) {
+        if (isClosed || _listeningUid != validUid) return;
         if (!snapshot.exists) {
-          print("User document does not exist for UID: ${user.uid}");
+          debugPrint("User document does not exist for UID: $validUid");
           emit(HomeError("بيانات المستخدم غير موجودة"));
           return;
         }
 
-        final data = snapshot.data() as Map<String, dynamic>;
+        final data = snapshot.data();
+        if (data == null) {
+          debugPrint("User document has no data for UID: $validUid");
+          emit(HomeError("بيانات المستخدم غير موجودة"));
+          return;
+        }
         _currentUser = UserModel.fromMap(data, snapshot.id);
 
         _emitSuccess();
       },
-      onError: (error) {
-        emit(HomeError("فشل في جلب بيانات المستخدم"));
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('HomeCubit user listener error: $error');
+        if (isClosed || _listeningUid != validUid) return;
+        _warningMessage = _isPermissionDenied(error)
+            ? _permissionDeniedMessage
+            : "فشل في جلب بيانات المستخدم";
+        if (_currentUser != null) {
+          _emitSuccess(isDrawingsLoading: false);
+        } else {
+          emit(HomeError(_warningMessage!));
+        }
       },
     );
     _childrenSub = docRef
         .collection('children')
         .orderBy('name')
         .snapshots()
-        .listen((snapshot) async {
-          _children = snapshot.docs
-              .map((doc) => ChildModel.fromMap(doc.id, doc.data()))
-              .toList();
+        .listen(
+          (snapshot) async {
+            if (isClosed || _listeningUid != validUid) return;
+            try {
+              _warningMessage = null;
+              _children = snapshot.docs
+                  .map((doc) => ChildModel.fromMap(doc.id, doc.data()))
+                  .toList();
 
-          if (_children.isNotEmpty && _selectedChildId == null) {
-            _selectedChildId = _children.first.id;
-          } else if (_children.isEmpty) {
-            _selectedChildId = null;
-            _lastDrawings = [];
-            _emitSuccess(isDrawingsLoading: false);
-            return;
-          }
+              if (_children.isNotEmpty && _selectedChildId == null) {
+                _selectedChildId = _children.first.id;
+              } else if (_children.isEmpty) {
+                _selectedChildId = null;
+                _lastDrawings = [];
+                _emitSuccess(isDrawingsLoading: false);
+                return;
+              }
 
-          // ✅ اعرض الهوم مباشرة مع الأطفال + (رسومات قيد التحميل)
-          _emitSuccess(isDrawingsLoading: true);
+              // ✅ اعرض الهوم مباشرة مع الأطفال + (رسومات قيد التحميل)
+              _emitSuccess(isDrawingsLoading: true);
 
-          // ✅ بعدها حمّل الرسومات
-          await _loadLastDrawingsForSelectedChild();
-        });
+              // ✅ بعدها حمّل الرسومات
+              await _loadLastDrawingsForSelectedChild();
+            } catch (e) {
+              debugPrint('HomeCubit children listener error: $e');
+              if (isClosed || _listeningUid != validUid) return;
+              _children = [];
+              _selectedChildId = null;
+              _lastDrawings = [];
+              _warningMessage = _isPermissionDenied(e)
+                  ? _permissionDeniedMessage
+                  : "فشل في جلب بيانات الأطفال";
+              if (_currentUser != null) {
+                _emitSuccess(isDrawingsLoading: false);
+              } else {
+                emit(HomeError(_warningMessage!));
+              }
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            debugPrint('HomeCubit children listener error: $error');
+            if (isClosed || _listeningUid != validUid) return;
+            _warningMessage = _isPermissionDenied(error)
+                ? _permissionDeniedMessage
+                : "فشل في جلب بيانات الأطفال";
+            if (_currentUser != null) {
+              _emitSuccess(isDrawingsLoading: false);
+            } else {
+              emit(HomeError(_warningMessage!));
+            }
+          },
+        );
   }
 
   void _emitSuccess({bool? isDrawingsLoading}) {
@@ -88,6 +174,7 @@ class HomeCubit extends Cubit<HomeState> {
         selectedChildId: _selectedChildId,
         lastDrawings: _lastDrawings,
         isDrawingsLoading: isDrawingsLoading ?? false,
+        warningMessage: _warningMessage,
       ),
     );
   }
@@ -116,7 +203,8 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> _loadLastDrawingsForSelectedChild() async {
-    if (_auth.currentUser == null || _selectedChildId == null) {
+    final uid = _auth.currentUser?.uid.trim();
+    if (uid == null || uid.isEmpty || _selectedChildId == null) {
       _lastDrawings = [];
       _emitSuccess(isDrawingsLoading: false);
       return;
@@ -126,8 +214,6 @@ class HomeCubit extends Cubit<HomeState> {
     _emitSuccess(isDrawingsLoading: true);
 
     try {
-      final uid = _auth.currentUser!.uid;
-
       final snapshot = await _firestore
           .collection('users')
           .doc(uid)
@@ -145,16 +231,16 @@ class HomeCubit extends Cubit<HomeState> {
       // ✅ خلّصنا تحميل
       _emitSuccess(isDrawingsLoading: false);
     } catch (e) {
-      print('Error loading last drawings: $e');
+      debugPrint('Error loading last drawings: $e');
       // حتى لو صار خطأ، اعتبر التحميل انتهى
       _emitSuccess(isDrawingsLoading: false);
     }
   }
 
   @override
-  Future<void> close() {
-    _userSub?.cancel();
-    _childrenSub?.cancel();
+  Future<void> close() async {
+    await _authSub?.cancel();
+    await _cancelUserListeners();
     return super.close();
   }
 }

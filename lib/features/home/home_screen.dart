@@ -4,7 +4,7 @@ import 'package:moftahak/core/constants/app_colors.dart';
 import 'package:moftahak/core/constants/app_text_styles.dart';
 
 import 'package:moftahak/core/constants/navigation.dart';
-import 'package:moftahak/core/widgets/custem_elevatedButton_widgets.dart';
+import 'package:moftahak/core/widgets/custem_elevated_button_widgets.dart';
 import 'package:moftahak/core/widgets/custem_image_icon_widgets.dart';
 import 'package:moftahak/features/home/cubit/home_cubit.dart';
 
@@ -72,6 +72,22 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
+
+                    if (state.warningMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          state.warningMessage!,
+                          style: AppTextStyles.almarai500style16,
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 25),
 
@@ -264,14 +280,14 @@ class HomeScreen extends StatelessWidget {
                                     aspectRatio: 4 / 5,
                                     child: Card(
                                       color: AppColors.kPrimaryPurple
-                                          .withOpacity(0.1),
+                                          .withValues(alpha: 0.1),
                                       margin: EdgeInsets.all(10),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       elevation: 30,
                                       shadowColor: AppColors.kPrimaryPurple
-                                          .withOpacity(0.4),
+                                          .withValues(alpha: 0.4),
                                       child: Image.network(
                                         drawing.drawingUrl,
                                         fit: BoxFit.cover,

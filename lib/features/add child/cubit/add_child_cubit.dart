@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:meta/meta.dart';
 import 'package:moftahak/core/services/supabase_storage_service.dart';
 
 part 'add_child_state.dart';
@@ -24,7 +24,7 @@ class AddChildCubit extends Cubit<AddChildState> {
     File? photoFile, // 👈 مو File photoUrl ، وبتقدر تكون null
   }) async {
     final user = _auth.currentUser;
-    if (user == null) {
+    if (user == null || user.uid.trim().isEmpty) {
       emit(AddChildFailure("المستخدم غير مسجل دخول"));
       return;
     }
@@ -65,8 +65,17 @@ class AddChildCubit extends Cubit<AddChildState> {
       });
 
       emit(AddChildSuccess());
+    } on FirebaseException catch (e) {
+      debugPrint('AddChild Firestore error (${e.code}): $e');
+      emit(
+        AddChildFailure(
+          e.code == 'permission-denied'
+              ? 'لا تملك صلاحية إضافة طفل. تحقق من قواعد Firestore'
+              : "فشل في إضافة الإبن، حاول مرة أخرى",
+        ),
+      );
     } catch (e) {
-      print('AddChild error: $e');
+      debugPrint('AddChild error: $e');
       emit(AddChildFailure("فشل في إضافة الإبن، حاول مرة أخرى"));
     }
   }

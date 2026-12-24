@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -21,7 +22,7 @@ class AuthCubit extends Cubit<AuthState> {
   // ---------- دالة المزامنة مع Firestore ----------
   Future<void> _syncUserAfterLogin({String? providedName}) async {
     final user = _auth.currentUser;
-    if (user == null) return;
+    if (user == null || user.uid.trim().isEmpty) return;
 
     final uid = user.uid;
     final email = user.email ?? '';
@@ -32,20 +33,29 @@ class AuthCubit extends Cubit<AuthState> {
         (email.contains('@') ? email.split('@')[0] : 'بدون اسم');
 
     final userDocRef = _firestore.collection('users').doc(uid);
-    final userDoc = await userDocRef.get();
+    try {
+      final userDoc = await userDocRef.get();
 
-    if (!userDoc.exists) {
-      final avatarUrl = _buildAvatarUrl(name);
+      if (!userDoc.exists) {
+        final avatarUrl = _buildAvatarUrl(name);
 
-      await userDocRef.set({
-        'name': name,
-        'email': email,
-        'avatarUrl': avatarUrl,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    } else {
-      await userDocRef.update({'updatedAt': FieldValue.serverTimestamp()});
+        await userDocRef.set({
+          'name': name,
+          'email': email,
+          'avatarUrl': avatarUrl,
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        await userDocRef.update({'updatedAt': FieldValue.serverTimestamp()});
+      }
+    } on FirebaseException catch (e) {
+      // Don't fail an otherwise successful sign-in/registration when the
+      // profile sync is denied (e.g. expired/absent Firestore rules);
+      // Home surfaces a permission notice instead, and sync retries on
+      // the next login.
+      debugPrint('AuthCubit user sync failed (${e.code}): $e');
+      return;
     }
   }
 

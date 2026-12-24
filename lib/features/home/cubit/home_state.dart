@@ -14,12 +14,16 @@ class HomeSuccess extends HomeState {
   final List<AllDrawingsModel> lastDrawings;
   final bool isDrawingsLoading;
 
+  /// Non-crashing notice (e.g. PERMISSION_DENIED) shown over cached data.
+  final String? warningMessage;
+
   HomeSuccess({
     required this.user,
     required this.children,
     this.selectedChildId,
     this.lastDrawings = const [],
     this.isDrawingsLoading = false,
+    this.warningMessage,
   });
 
   HomeSuccess copyWith({
@@ -28,6 +32,7 @@ class HomeSuccess extends HomeState {
     String? selectedChildId,
     List<AllDrawingsModel>? lastDrawings,
     bool? isDrawingsLoading,
+    String? warningMessage,
   }) {
     return HomeSuccess(
       user: user ?? this.user,
@@ -35,6 +40,7 @@ class HomeSuccess extends HomeState {
       selectedChildId: selectedChildId ?? this.selectedChildId,
       lastDrawings: lastDrawings ?? this.lastDrawings,
       isDrawingsLoading: isDrawingsLoading ?? this.isDrawingsLoading,
+      warningMessage: warningMessage ?? this.warningMessage,
     );
   }
 }

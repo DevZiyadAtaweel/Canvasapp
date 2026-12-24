@@ -2,41 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:moftahak/core/constants/app_text_styles.dart';
 
 import '../../core/constants/app_colors.dart';
-// class CustemElevatedbuttonWidgets extends StatelessWidget {
-//   const CustemElevatedbuttonWidgets({super.key, required this.textButton, required this.width});
-// final String textButton;
-// final double width;
-//   @override
-//   Widget build(BuildContext context) {
-//     return SizedBox(
-//       height: 55,
-//       width:width,
-//       child: ElevatedButton(
-//         onPressed: () {},
-//         style: ElevatedButton.styleFrom(
-//           backgroundColor: AppColors.yellow,
-//           foregroundColor: Colors.black,
-//           elevation: 5,
-//           shape: RoundedRectangleBorder(
-//             borderRadius: BorderRadius.circular(10),
-//           ),
-//         ),
-//         child:  Text(
-//     textButton,
-//     style: const TextStyle(
-//     fontSize: 25,
-//     fontWeight: FontWeight.bold,
-//     ),
-//
-//           // style: TextStyle(
-//           //   fontSize: 25,
-//           //   fontWeight: FontWeight.bold,
-//           ),
-//
-//       )
-//     );
-//   }
-// }
 
 class CustemElevatedbuttonWidgets extends StatefulWidget {
   const CustemElevatedbuttonWidgets({
@@ -45,16 +10,14 @@ class CustemElevatedbuttonWidgets extends StatefulWidget {
     required this.width,
     required this.onPressed,
     this.icon,
-    bool? isLoading,
+    this.isLoading = false,
     this.styly,
-    // <<<<< HEAD:lib/view/widgets/custem_elevatedButton_widgets.dart
-    // =======
-    // >>>>>>> 8c98d7b106ddb0927500bed0785b77d66099d337:lib/core/widgets/custem_elevatedButton_widgets.dart
   });
   final VoidCallback? onPressed;
   final String textButton;
   final double width;
   final Widget? icon;
+  final bool isLoading;
   final Widget? styly;
   @override
   State<CustemElevatedbuttonWidgets> createState() =>
@@ -71,7 +34,7 @@ class _CustemElevatedbuttonWidgetsState
       height: 55,
       width: widget.width,
       child: ElevatedButton(
-        onPressed: widget.onPressed,
+        onPressed: widget.isLoading ? null : widget.onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.kPrimaryPurple,
           foregroundColor: Colors.white,
@@ -80,7 +43,16 @@ class _CustemElevatedbuttonWidgetsState
         ),
 
         // 👇 هنا المنطق الجديد
-        child: widget.icon == null
+        child: widget.isLoading
+            ? const SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
+            : widget.icon == null
             ? Text(
                 widget.textButton,
                 style: AppTextStyles.almarai700style20.copyWith(

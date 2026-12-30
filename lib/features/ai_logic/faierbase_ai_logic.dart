@@ -224,6 +224,7 @@ class _LogicAiState extends State<LogicAi> {
   }
 }
 
+<<<<<<< HEAD
 
 
 
@@ -350,3 +351,6 @@ class _LogicAiState extends State<LogicAi> {
 // }
 //
 // // TODO: validate image bytes and network timeout before AI analysis
+=======
+// TODO: validate image bytes and network timeout before AI analysis
+>>>>>>> e2b449b (feat(ai): add validation placeholder to AI logic)

@@ -31,6 +31,9 @@ class _LogicAiState extends State<LogicAi> {
 
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 6ac8622 (feat(ai): complete gallery picker, lost data recovery, and Gemini analysis)
   @override
   void initState() {
     super.initState();
@@ -61,8 +64,11 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 
+<<<<<<< HEAD
 =======
 >>>>>>> f491973 (feat(ai): add gallery image picking and clear picker error states)
+=======
+>>>>>>> 6ac8622 (feat(ai): complete gallery picker, lost data recovery, and Gemini analysis)
   Future<void> _pickImageFromGallery() async {
     try {
       final picked = await _picker.pickImage(source: ImageSource.gallery);
@@ -253,7 +259,6 @@ class _LogicAiState extends State<LogicAi> {
 
 
 >>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
-
 
 
 

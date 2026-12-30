@@ -29,6 +29,26 @@ class _LogicAiState extends State<LogicAi> {
   String _generatedTextResult = '';
   bool _isLoading = false;
 
+  Future<void> _pickImageFromGallery() async {
+    try {
+      final picked = await _picker.pickImage(source: ImageSource.gallery);
+      if (!mounted) return;
+      setState(() {
+        _pickImageError = null;
+        _retrieveDataError = null;
+        _mediaFileList = picked == null ? null : <XFile>[picked];
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pickImageError = e;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر اختيار الصورة: $e')),
+      );
+    }
+  }
+
   Future<void> _onGenerateButtonPressed() async {
     if (_mediaFileList == null || _mediaFileList!.isEmpty) {
       if (!mounted) return;
@@ -62,6 +82,8 @@ class _LogicAiState extends State<LogicAi> {
   // 3. دالة build (نظيفة ومرتبة)
   @override
   Widget build(BuildContext context) {
+    final errorMessage = _pickImageError ?? _retrieveDataError;
+
     return Scaffold(
       // ... (AppBar هنا)
       body: Padding(
@@ -69,7 +91,23 @@ class _LogicAiState extends State<LogicAi> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // ... (هنا توضع أزرار التقاط وإرفاق الصورة)
+            OutlinedButton.icon(
+              onPressed: _isLoading ? null : _pickImageFromGallery,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(
+                (_mediaFileList == null || _mediaFileList!.isEmpty)
+                    ? 'اختيار صورة من المعرض'
+                    : 'تم اختيار: ${_mediaFileList!.first.name}',
+              ),
+            ),
+            if (errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'تنبيه اختيار الصورة: $errorMessage',
+                style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+              ),
+            ],
+            const SizedBox(height: 12),
 
             // زر جديد لاستدعاء دالة الذكاء الاصطناعي
             ElevatedButton(
@@ -128,7 +166,8 @@ class _LogicAiState extends State<LogicAi> {
         return 'حجم الصورة كبير جداً، يرجى اختيار صورة أصغر من 6 ميجابايت.';
       }
 
-      final prompt = textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
+      final prompt =
+      textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
       final mimeType = _detectMimeType(imageFile);
 
       final response = await model
@@ -154,12 +193,6 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 }
-
-
-
-
-
-
 
 
 

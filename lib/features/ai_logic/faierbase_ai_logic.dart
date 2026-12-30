@@ -99,3 +99,5 @@ class _LogicAiState extends State<LogicAi> {
     required GenerativeModel model,
   }) async {}
 }
+
+// TODO: validate image bytes and network timeout before AI analysis

@@ -29,6 +29,7 @@ class _LogicAiState extends State<LogicAi> {
   String _generatedTextResult = '';
   bool _isLoading = false;
 
+<<<<<<< HEAD
   @override
   void initState() {
     super.initState();
@@ -79,6 +80,8 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 
+=======
+>>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
   Future<void> _onGenerateButtonPressed() async {
     if (_mediaFileList == null || _mediaFileList!.isEmpty) {
       if (!mounted) return;
@@ -196,8 +199,12 @@ class _LogicAiState extends State<LogicAi> {
         return 'حجم الصورة كبير جداً، يرجى اختيار صورة أصغر من 6 ميجابايت.';
       }
 
+<<<<<<< HEAD
       final prompt =
       textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
+=======
+      final prompt = textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
+>>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
       final mimeType = _detectMimeType(imageFile);
 
       final response = await model
@@ -225,6 +232,16 @@ class _LogicAiState extends State<LogicAi> {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+
+
+
+
+
+
+
+>>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
 
 
 
@@ -351,6 +368,9 @@ class _LogicAiState extends State<LogicAi> {
 // }
 //
 // // TODO: validate image bytes and network timeout before AI analysis
+<<<<<<< HEAD
 =======
 // TODO: validate image bytes and network timeout before AI analysis
 >>>>>>> e2b449b (feat(ai): add validation placeholder to AI logic)
+=======
+>>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)

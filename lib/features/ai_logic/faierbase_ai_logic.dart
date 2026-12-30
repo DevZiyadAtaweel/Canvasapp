@@ -29,6 +29,36 @@ class _LogicAiState extends State<LogicAi> {
   String _generatedTextResult = '';
   bool _isLoading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _retrieveLostData();
+  }
+
+  Future<void> _retrieveLostData() async {
+    try {
+      final LostDataResponse response = await _picker.retrieveLostData();
+      if (response.isEmpty || !mounted) return;
+
+      if (response.files != null && response.files!.isNotEmpty) {
+        setState(() {
+          _retrieveDataError = null;
+          _pickImageError = null;
+          _mediaFileList = response.files;
+        });
+      } else if (response.exception != null) {
+        setState(() {
+          _retrieveDataError = response.exception!.message;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _retrieveDataError = e.toString();
+      });
+    }
+  }
+
   Future<void> _pickImageFromGallery() async {
     try {
       final picked = await _picker.pickImage(source: ImageSource.gallery);
@@ -193,7 +223,6 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 }
-
 
 
 

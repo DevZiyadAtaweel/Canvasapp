@@ -30,6 +30,7 @@ class _LogicAiState extends State<LogicAi> {
   bool _isLoading = false;
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   @override
   void initState() {
     super.initState();
@@ -60,6 +61,8 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 
+=======
+>>>>>>> f491973 (feat(ai): add gallery image picking and clear picker error states)
   Future<void> _pickImageFromGallery() async {
     try {
       final picked = await _picker.pickImage(source: ImageSource.gallery);
@@ -80,8 +83,11 @@ class _LogicAiState extends State<LogicAi> {
     }
   }
 
+<<<<<<< HEAD
 =======
 >>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
+=======
+>>>>>>> f491973 (feat(ai): add gallery image picking and clear picker error states)
   Future<void> _onGenerateButtonPressed() async {
     if (_mediaFileList == null || _mediaFileList!.isEmpty) {
       if (!mounted) return;
@@ -200,11 +206,16 @@ class _LogicAiState extends State<LogicAi> {
       }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
       final prompt =
       textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
 =======
       final prompt = textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
 >>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
+=======
+      final prompt =
+      textPrompt.trim().isEmpty ? _defaultPrompt : textPrompt.trim();
+>>>>>>> f491973 (feat(ai): add gallery image picking and clear picker error states)
       final mimeType = _detectMimeType(imageFile);
 
       final response = await model
@@ -242,12 +253,6 @@ class _LogicAiState extends State<LogicAi> {
 
 
 >>>>>>> 36edf9b (feat(ai): implement image validation, timeout, and Gemini analysis)
-
-
-
-
-
-
 
 
 
